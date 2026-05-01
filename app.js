@@ -106,6 +106,20 @@ function buildSeedMessages(clients) {
   ];
 }
 
+function storageKey(key) {
+  const user = JSON.parse(localStorage.getItem("activa_user") || "null");
+  return user?.id && user.id !== "demo-user" && user.id !== "pending-confirmation" ? `${key}_${user.id}` : key;
+}
+
+function isProductionAccount() {
+  const user = JSON.parse(localStorage.getItem("activa_user") || "null");
+  return Boolean(window.ACTIVA_SUPABASE?.config.enabled && user?.id && !["demo-user", "pending-confirmation"].includes(user.id));
+}
+
+function initialList(seed = []) {
+  return isProductionAccount() ? [] : seed;
+}
+
 const store = {
   get user() {
     return JSON.parse(localStorage.getItem("activa_user") || "null");
@@ -114,24 +128,25 @@ const store = {
     localStorage.setItem("activa_user", JSON.stringify(value));
   },
   get clients() {
-    const clients = JSON.parse(localStorage.getItem("activa_clients") || "null") || seedClients;
+    const clients = JSON.parse(localStorage.getItem(storageKey("activa_clients")) || "null") || initialList(seedClients);
     return clients.map((client) => ({ ...client, tag: client.tag || suggestedTag(client) }));
   },
   set clients(value) {
-    localStorage.setItem("activa_clients", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_clients"), JSON.stringify(value));
   },
   get templates() {
-    return JSON.parse(localStorage.getItem("activa_templates") || "null") || seedTemplates.map(([category, title, moment, message]) => ({
+    return JSON.parse(localStorage.getItem(storageKey("activa_templates")) || "null") || seedTemplates.map(([category, title, moment, message]) => ({
       id: crypto.randomUUID(), category, title, moment, message, created_at: new Date().toISOString(),
     }));
   },
   set templates(value) {
-    localStorage.setItem("activa_templates", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_templates"), JSON.stringify(value));
   },
   get followUps() {
-    const saved = JSON.parse(localStorage.getItem("activa_followups") || "null");
+    const saved = JSON.parse(localStorage.getItem(storageKey("activa_followups")) || "null");
     if (saved) return saved;
     const clients = this.clients;
+    if (isProductionAccount() || clients.length < 4) return [];
     return [
       { id: crypto.randomUUID(), client_id: clients[0].id, title: "Confirmar pago", description: "Recordar pago para pasar a producción.", due_date: "2026-04-29", status: "Pendiente", created_at: new Date().toISOString(), completed_at: null },
       { id: crypto.randomUUID(), client_id: clients[1].id, title: "Resolver dudas mayoristas", description: "Enviar opciones por paquete.", due_date: "2026-04-30", status: "Pendiente", created_at: new Date().toISOString(), completed_at: null },
@@ -139,57 +154,54 @@ const store = {
     ];
   },
   set followUps(value) {
-    localStorage.setItem("activa_followups", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_followups"), JSON.stringify(value));
   },
   get notes() {
-    return JSON.parse(localStorage.getItem("activa_notes") || "[]");
+    return JSON.parse(localStorage.getItem(storageKey("activa_notes")) || "[]");
   },
   set notes(value) {
-    localStorage.setItem("activa_notes", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_notes"), JSON.stringify(value));
   },
   get messages() {
-    return JSON.parse(localStorage.getItem("activa_messages") || "null") || buildSeedMessages(this.clients);
+    const saved = JSON.parse(localStorage.getItem(storageKey("activa_messages")) || "null");
+    if (saved) return saved;
+    const clients = this.clients;
+    return isProductionAccount() || !clients.length ? [] : buildSeedMessages(clients);
   },
   set messages(value) {
-    localStorage.setItem("activa_messages", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_messages"), JSON.stringify(value));
   },
   get products() {
-    return JSON.parse(localStorage.getItem("activa_products") || "null") || seedProducts;
+    return JSON.parse(localStorage.getItem(storageKey("activa_products")) || "null") || initialList(seedProducts);
   },
   set products(value) {
-    localStorage.setItem("activa_products", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_products"), JSON.stringify(value));
   },
   get calendarConnected() {
-    return JSON.parse(localStorage.getItem("activa_calendar_connected") || "false");
+    return JSON.parse(localStorage.getItem(storageKey("activa_calendar_connected")) || "false");
   },
   set calendarConnected(value) {
-    localStorage.setItem("activa_calendar_connected", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_calendar_connected"), JSON.stringify(value));
   },
   get plan() {
-    return localStorage.getItem("activa_plan") || "basico";
+    return localStorage.getItem(storageKey("activa_plan")) || "basico";
   },
   set plan(value) {
-    localStorage.setItem("activa_plan", value);
+    localStorage.setItem(storageKey("activa_plan"), value);
   },
   get billing() {
-    return localStorage.getItem("activa_billing") || "monthly";
+    return localStorage.getItem(storageKey("activa_billing")) || "monthly";
   },
   set billing(value) {
-    localStorage.setItem("activa_billing", value);
+    localStorage.setItem(storageKey("activa_billing"), value);
   },
   get brand() {
-    return JSON.parse(localStorage.getItem("activa_brand") || "null") || { name: "ACTIVA CRM", initial: "A", logo: "" };
+    return JSON.parse(localStorage.getItem(storageKey("activa_brand")) || "null") || { name: "ACTIVA CRM", initial: "A", logo: "" };
   },
   set brand(value) {
-    localStorage.setItem("activa_brand", JSON.stringify(value));
+    localStorage.setItem(storageKey("activa_brand"), JSON.stringify(value));
   },
 };
-
-store.clients = store.clients;
-store.templates = store.templates;
-store.followUps = store.followUps;
-store.messages = store.messages;
-store.products = store.products;
 
 const state = {
   page: "onboarding",
@@ -1376,7 +1388,7 @@ function renderSettings() {
 
 function resetDemo() {
   if (!confirm("¿Reiniciar los datos de ejemplo?")) return;
-  ["activa_clients", "activa_followups", "activa_templates", "activa_notes"].forEach((k) => localStorage.removeItem(k));
+  ["activa_clients", "activa_followups", "activa_templates", "activa_notes", "activa_messages", "activa_products"].forEach((k) => localStorage.removeItem(storageKey(k)));
   store.clients = seedClients;
   store.templates = store.templates;
   store.followUps = store.followUps;
