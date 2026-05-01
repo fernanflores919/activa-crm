@@ -32,6 +32,18 @@ begin
 end;
 $$;
 
+create table if not exists public.users (
+  id uuid primary key references auth.users(id) on delete cascade,
+  name text not null,
+  email text not null unique,
+  role public.user_role not null default 'admin',
+  plan text not null default 'basico' check (plan in ('basico', 'pro', 'agencia')),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_by uuid references auth.users(id),
+  updated_by uuid references auth.users(id)
+);
+
 create or replace function public.current_user_role()
 returns public.user_role
 language sql
@@ -51,18 +63,6 @@ set search_path = public
 as $$
   select coalesce(public.current_user_role() = 'admin', false)
 $$;
-
-create table if not exists public.users (
-  id uuid primary key references auth.users(id) on delete cascade,
-  name text not null,
-  email text not null unique,
-  role public.user_role not null default 'admin',
-  plan text not null default 'basico' check (plan in ('basico', 'pro', 'agencia')),
-  created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now(),
-  created_by uuid references auth.users(id),
-  updated_by uuid references auth.users(id)
-);
 
 create or replace function public.handle_new_user()
 returns trigger
