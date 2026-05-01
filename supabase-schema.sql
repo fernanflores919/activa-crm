@@ -460,3 +460,25 @@ drop policy if exists change_history_owner_admin_select on public.change_history
 drop policy if exists change_history_owner_admin_insert on public.change_history;
 create policy change_history_owner_admin_select on public.change_history for select using (user_id = auth.uid() and public.current_user_role() = 'admin');
 create policy change_history_owner_admin_insert on public.change_history for insert with check (user_id = auth.uid() and public.current_user_role() = 'admin');
+
+-- API grants:
+-- RLS decides which rows each signed-in user can access. These grants only allow
+-- authenticated users to reach the protected tables through Supabase APIs.
+grant usage on schema public to anon, authenticated;
+
+grant select, insert, update, delete on table
+  public.users,
+  public.internal_tags,
+  public.clients,
+  public.follow_ups,
+  public.templates,
+  public.notes,
+  public.messages,
+  public.products,
+  public.quotations,
+  public.orders,
+  public.change_history
+to authenticated;
+
+grant execute on function public.current_user_role() to authenticated;
+grant execute on function public.is_admin() to authenticated;
