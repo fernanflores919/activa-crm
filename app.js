@@ -674,7 +674,7 @@ function authErrorMessage(error, mode) {
     return "El correo o la contraseña no coinciden. Revisá si estás en Login y no en Registro.";
   }
   if (message.includes("email not confirmed") || message.includes("not confirmed")) {
-    return "La cuenta existe, pero Supabase pide confirmar el correo antes de entrar.";
+    return "La cuenta existe, pero Supabase todavia la marca sin confirmar. Intentá entrar de nuevo en unos segundos.";
   }
   return error?.message || (mode === "register" ? "No se pudo crear la cuenta." : "No se pudo iniciar sesion.");
 }
