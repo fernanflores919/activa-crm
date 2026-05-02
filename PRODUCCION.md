@@ -18,11 +18,19 @@ Configurar en Site configuration > Environment variables:
 - `APP_ENV=production`
 - `SUPABASE_URL=https://tu-proyecto.supabase.co`
 - `SUPABASE_ANON_KEY=anon-public-key`
+- `WHATSAPP_VERIFY_TOKEN=token-largo-aleatorio`
+- `WHATSAPP_APP_SECRET=meta-app-secret`
+- `WHATSAPP_APP_ID=meta-app-id`
+- `WHATSAPP_CONFIG_ID=meta-embedded-signup-config-id`
 
 No configurar ni exponer en frontend:
 
 - `SUPABASE_SERVICE_ROLE_KEY`
 - claves privadas de WhatsApp, Meta, Stripe, PayPal o cualquier proveedor de pago.
+
+Nota: para procesar webhooks de WhatsApp y escribir mensajes/clientes automaticamente,
+`SUPABASE_SERVICE_ROLE_KEY` puede usarse solo en Netlify Functions como secreto de backend,
+nunca en `index.html`, `app.js` ni codigo que llegue al navegador.
 
 ## Headers de seguridad
 
@@ -58,6 +66,8 @@ Tablas protegidas:
 - `templates`
 - `notes`
 - `messages`
+- `whatsapp_connections`
+- `whatsapp_webhook_events`
 - `products`
 - `quotations`
 - `orders`
@@ -72,6 +82,8 @@ Tablas protegidas:
 - `empaque`: solo puede ver/actualizar pedidos propios listos para entrega o entregados.
 - `templates` permite leer plantillas globales con `user_id is null`.
 - `change_history` queda visible solo para admin dentro del mismo dueño de datos.
+- `whatsapp_connections` queda visible/editable solo para admin del dueño.
+- `whatsapp_webhook_events` queda visible solo para admin del dueño.
 
 Importante: para multiusuario real por negocio hace falta agregar una tabla de negocios/equipos, por ejemplo `organizations` y `organization_members`. Mientras eso no exista, no se debe abrir acceso cruzado entre usuarios aunque tengan rol admin.
 
@@ -110,6 +122,8 @@ MVP minimo:
 
 - Falta conectar todo el CRUD local a Supabase.
 - Falta modelo multiusuario por negocio/equipo.
+- Falta crear app de Meta, configurar Embedded Signup y aprobar permisos de WhatsApp.
+- Falta configurar webhook de WhatsApp en Meta con `/api/whatsapp/webhook`.
 - Falta auditoria automatica real en `change_history`.
 - Falta paginacion real contra Supabase en listas grandes.
 - Falta quitar eventos inline para endurecer el CSP.

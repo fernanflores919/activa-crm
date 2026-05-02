@@ -807,6 +807,24 @@ function renderInboxPreview() {
   </div>`;
 }
 
+function renderWhatsAppConnectionPanel() {
+  const endpoint = "https://activa-crm-demo.netlify.app/api/whatsapp/webhook";
+  const active = hasPro();
+  return `<div class="whatsapp-setup">
+    <div class="roadmap">
+      <div><b>1. Plan activo</b><span>${active ? "Tu plan permite conectar WhatsApp Business." : "Disponible para Pro y Agencia."}</span></div>
+      <div><b>2. Meta Business</b><span>El negocio autoriza ACTIVA con Embedded Signup oficial.</span></div>
+      <div><b>3. Webhook</b><span>${endpoint}</span></div>
+      <div><b>4. Sincronización</b><span>Mensajes entrantes crean clientes, notas y etiquetas internas.</span></div>
+    </div>
+    <div class="actions" style="margin-top:14px">
+      <button class="${active ? "primary" : "ghost"}" onclick="toast('${active ? "Conexión oficial preparada. Falta app de Meta aprobada." : "Subí a Pro para conectar WhatsApp Business."}')">${active ? "Preparar conexión oficial" : "Función Pro"}</button>
+      <button class="ghost" onclick='copyText(${JSON.stringify(endpoint)})'>Copiar webhook</button>
+    </div>
+    <p class="muted" style="margin-top:12px">No usamos sesiones no oficiales tipo WhatsApp Web. ACTIVA se prepara para WhatsApp Business Platform, plantillas aprobadas y webhooks de Meta.</p>
+  </div>`;
+}
+
 function inboxRows() {
   const clients = store.clients;
   return store.messages
@@ -1375,12 +1393,12 @@ function renderSettings() {
       <div class="panel">
         <div class="section-title">
           <div>
-            <h2>WhatsApp API</h2>
-            <p class="muted">Conexión directa para crear clientes desde mensajes entrantes, responder desde ACTIVA y usar plantillas aprobadas.</p>
+            <h2>Conectar WhatsApp Business</h2>
+            <p class="muted">Conexión oficial para crear clientes desde mensajes entrantes, responder desde ACTIVA y usar plantillas aprobadas.</p>
           </div>
           <span class="badge ${hasPro() ? "b-hot" : "b-pending"}">${hasPro() ? "Pro activo" : "Pro"}</span>
         </div>
-        ${hasPro() ? renderInboxPreview() : lockedCard("Conectar WhatsApp Business", "Función reservada para Pro porque requiere API, webhooks, plantillas oficiales y costos de mensajes.")}
+        ${renderWhatsAppConnectionPanel()}
       </div>
     </div>
   `);

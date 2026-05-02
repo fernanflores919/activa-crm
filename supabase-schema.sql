@@ -176,6 +176,38 @@ create table if not exists public.messages (
   updated_by uuid references auth.users(id)
 );
 
+create table if not exists public.whatsapp_connections (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references public.users(id) on delete cascade,
+  provider text not null default 'meta' check (provider in ('meta', 'bsp')),
+  status text not null default 'not_connected' check (status in ('not_connected', 'pending', 'connected', 'disabled', 'error')),
+  business_account_id text,
+  phone_number_id text,
+  display_phone_number text,
+  business_name text,
+  connected_at timestamptz,
+  last_webhook_at timestamptz,
+  error_message text,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_by uuid references auth.users(id),
+  updated_by uuid references auth.users(id)
+);
+
+create table if not exists public.whatsapp_webhook_events (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid references public.users(id) on delete set null,
+  whatsapp_connection_id uuid references public.whatsapp_connections(id) on delete set null,
+  provider_message_id text,
+  event_type text not null,
+  payload jsonb not null,
+  processed_at timestamptz,
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now(),
+  created_by uuid references auth.users(id),
+  updated_by uuid references auth.users(id)
+);
+
 create table if not exists public.products (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users(id) on delete cascade,
@@ -239,6 +271,8 @@ create index if not exists clients_user_tag_idx on public.clients(user_id, tag_i
 create index if not exists follow_ups_due_idx on public.follow_ups(user_id, due_date, status);
 create index if not exists notes_client_idx on public.notes(client_id, created_at desc);
 create index if not exists messages_client_idx on public.messages(client_id, created_at desc);
+create index if not exists whatsapp_connections_user_idx on public.whatsapp_connections(user_id, status);
+create index if not exists whatsapp_webhook_events_connection_idx on public.whatsapp_webhook_events(whatsapp_connection_id, created_at desc);
 create index if not exists products_user_idx on public.products(user_id, status);
 create index if not exists quotations_user_status_idx on public.quotations(user_id, status);
 create index if not exists orders_user_status_idx on public.orders(user_id, status);
@@ -258,6 +292,10 @@ drop trigger if exists notes_touch_updated_at on public.notes;
 create trigger notes_touch_updated_at before update on public.notes for each row execute function public.touch_updated_at();
 drop trigger if exists messages_touch_updated_at on public.messages;
 create trigger messages_touch_updated_at before update on public.messages for each row execute function public.touch_updated_at();
+drop trigger if exists whatsapp_connections_touch_updated_at on public.whatsapp_connections;
+create trigger whatsapp_connections_touch_updated_at before update on public.whatsapp_connections for each row execute function public.touch_updated_at();
+drop trigger if exists whatsapp_webhook_events_touch_updated_at on public.whatsapp_webhook_events;
+create trigger whatsapp_webhook_events_touch_updated_at before update on public.whatsapp_webhook_events for each row execute function public.touch_updated_at();
 drop trigger if exists products_touch_updated_at on public.products;
 create trigger products_touch_updated_at before update on public.products for each row execute function public.touch_updated_at();
 drop trigger if exists quotations_touch_updated_at on public.quotations;
@@ -274,6 +312,8 @@ alter table public.follow_ups enable row level security;
 alter table public.templates enable row level security;
 alter table public.notes enable row level security;
 alter table public.messages enable row level security;
+alter table public.whatsapp_connections enable row level security;
+alter table public.whatsapp_webhook_events enable row level security;
 alter table public.products enable row level security;
 alter table public.quotations enable row level security;
 alter table public.orders enable row level security;
@@ -285,6 +325,8 @@ alter table public.follow_ups force row level security;
 alter table public.templates force row level security;
 alter table public.notes force row level security;
 alter table public.messages force row level security;
+alter table public.whatsapp_connections force row level security;
+alter table public.whatsapp_webhook_events force row level security;
 alter table public.products force row level security;
 alter table public.quotations force row level security;
 alter table public.orders force row level security;
@@ -323,6 +365,8 @@ drop trigger if exists notes_set_owner on public.notes;
 create trigger notes_set_owner before insert on public.notes for each row execute function public.set_owner_fields();
 drop trigger if exists messages_set_owner on public.messages;
 create trigger messages_set_owner before insert on public.messages for each row execute function public.set_owner_fields();
+drop trigger if exists whatsapp_connections_set_owner on public.whatsapp_connections;
+create trigger whatsapp_connections_set_owner before insert on public.whatsapp_connections for each row execute function public.set_owner_fields();
 drop trigger if exists products_set_owner on public.products;
 create trigger products_set_owner before insert on public.products for each row execute function public.set_owner_fields();
 drop trigger if exists quotations_set_owner on public.quotations;
@@ -406,6 +450,14 @@ drop policy if exists messages_owner_sales_write on public.messages;
 create policy messages_owner_sales_select on public.messages for select using (user_id = auth.uid() and public.current_user_role() in ('admin', 'ventas'));
 create policy messages_owner_sales_write on public.messages for all using (user_id = auth.uid() and public.current_user_role() in ('admin', 'ventas')) with check (user_id = auth.uid() and public.current_user_role() in ('admin', 'ventas'));
 
+drop policy if exists whatsapp_connections_owner_admin_select on public.whatsapp_connections;
+drop policy if exists whatsapp_connections_owner_admin_write on public.whatsapp_connections;
+create policy whatsapp_connections_owner_admin_select on public.whatsapp_connections for select using (user_id = auth.uid() and public.current_user_role() = 'admin');
+create policy whatsapp_connections_owner_admin_write on public.whatsapp_connections for all using (user_id = auth.uid() and public.current_user_role() = 'admin') with check (user_id = auth.uid() and public.current_user_role() = 'admin');
+
+drop policy if exists whatsapp_webhook_events_owner_admin_select on public.whatsapp_webhook_events;
+create policy whatsapp_webhook_events_owner_admin_select on public.whatsapp_webhook_events for select using (user_id = auth.uid() and public.current_user_role() = 'admin');
+
 drop policy if exists products_staff_select on public.products;
 drop policy if exists products_sales_write on public.products;
 drop policy if exists products_owner_staff_select on public.products;
@@ -474,6 +526,8 @@ grant select, insert, update, delete on table
   public.templates,
   public.notes,
   public.messages,
+  public.whatsapp_connections,
+  public.whatsapp_webhook_events,
   public.products,
   public.quotations,
   public.orders,

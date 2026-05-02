@@ -46,3 +46,13 @@ La app usa `localStorage` como base temporal cuando Supabase no esta configurado
 El conector de Google Calendar del MVP abre un evento prellenado con el seguimiento. Para sincronización real se debe agregar OAuth de Google, guardar tokens por usuario y crear eventos desde el backend.
 
 Para WhatsApp Pro, la ruta recomendada es WhatsApp Business Platform: webhooks para mensajes entrantes, creación automática de clientes, plantillas aprobadas y reglas de automatización. Las etiquetas internas viven en ACTIVA; las etiquetas nativas de WhatsApp deben tratarse como integración Pro según el proveedor/API disponible.
+
+## WhatsApp Business
+
+La base tecnica queda preparada para una conexion oficial por Meta:
+
+- Endpoint de webhook: `/api/whatsapp/webhook`.
+- Variables de entorno: `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_APP_ID`, `WHATSAPP_CONFIG_ID`.
+- Tablas: `whatsapp_connections` y `whatsapp_webhook_events`.
+
+No se usa una sesion no oficial tipo WhatsApp Web. El camino recomendado es Embedded Signup de Meta / WhatsApp Business Platform.
