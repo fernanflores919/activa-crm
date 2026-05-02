@@ -75,27 +75,12 @@ async function getSupabaseSessionUser() {
 
 async function signInWithSupabase(email, password) {
   const { data, error } = await ACTIVA_CONFIG.client.auth.signInWithPassword({ email, password });
-  if (error) {
-    const message = String(error.message || "").toLowerCase();
-    if (message.includes("email not confirmed") || message.includes("not confirmed")) {
-      await confirmEmailOnServer(email);
-      const retry = await ACTIVA_CONFIG.client.auth.signInWithPassword({ email, password });
-      if (retry.error) throw retry.error;
-      await ensureUserProfile(retry.data.user);
-      return normalizeSupabaseUser(retry.data.user);
-    }
-    throw error;
-  }
+  if (error) throw error;
   await ensureUserProfile(data.user);
   return normalizeSupabaseUser(data.user);
 }
 
 async function signUpWithSupabase(email, password, name) {
-  const serverSignup = await createConfirmedUserOnServer(email, password, name);
-  if (serverSignup.ok) {
-    return signInWithSupabase(email, password);
-  }
-
   const { data, error } = await ACTIVA_CONFIG.client.auth.signUp({
     email,
     password,
@@ -104,27 +89,6 @@ async function signUpWithSupabase(email, password, name) {
   if (error) throw error;
   await ensureUserProfile(data.user);
   return normalizeSupabaseUser(data.user);
-}
-
-async function authAdminRequest(payload) {
-  const response = await fetch("/api/auth/admin", {
-    method: "POST",
-    headers: { "content-type": "application/json" },
-    body: JSON.stringify(payload),
-  });
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok) {
-    throw new Error(data.error || "No se pudo completar la accion de autenticacion.");
-  }
-  return data;
-}
-
-async function createConfirmedUserOnServer(email, password, name) {
-  return authAdminRequest({ action: "signup", email, password, name });
-}
-
-async function confirmEmailOnServer(email) {
-  return authAdminRequest({ action: "confirm-email", email });
 }
 
 async function signOutSupabase() {
