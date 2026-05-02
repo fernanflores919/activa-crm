@@ -18,6 +18,17 @@ function normalizeSupabaseUser(sessionUser) {
   };
 }
 
+async function ensureUserProfile(sessionUser) {
+  if (!ACTIVA_CONFIG.enabled || !sessionUser) return;
+  const metadata = sessionUser.user_metadata || {};
+  const { error } = await ACTIVA_CONFIG.client.rpc("ensure_current_user_profile", {
+    profile_name: metadata.name || sessionUser.email?.split("@")[0] || "Usuario",
+  });
+  if (error && !String(error.message || "").includes("Could not find the function")) {
+    throw error;
+  }
+}
+
 async function initSupabase() {
   try {
     const response = await fetch("/api/public-config", { cache: "no-store" });
@@ -58,12 +69,14 @@ async function getSupabaseSessionUser() {
   if (!ACTIVA_CONFIG.enabled) return null;
   const { data, error } = await ACTIVA_CONFIG.client.auth.getSession();
   if (error) throw error;
+  await ensureUserProfile(data.session?.user);
   return normalizeSupabaseUser(data.session?.user);
 }
 
 async function signInWithSupabase(email, password) {
   const { data, error } = await ACTIVA_CONFIG.client.auth.signInWithPassword({ email, password });
   if (error) throw error;
+  await ensureUserProfile(data.user);
   return normalizeSupabaseUser(data.user);
 }
 
@@ -74,6 +87,7 @@ async function signUpWithSupabase(email, password, name) {
     options: { data: { name, role: "admin" } },
   });
   if (error) throw error;
+  await ensureUserProfile(data.user);
   return normalizeSupabaseUser(data.user);
 }
 

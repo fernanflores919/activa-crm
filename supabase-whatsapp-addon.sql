@@ -5,6 +5,35 @@
 
 create extension if not exists pgcrypto;
 
+create or replace function public.ensure_current_user_profile(profile_name text default null)
+returns public.users
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  result public.users;
+begin
+  insert into public.users (id, name, email, role, created_by, updated_by)
+  values (
+    auth.uid(),
+    coalesce(nullif(profile_name, ''), split_part((auth.jwt()->>'email'), '@', 1), 'Usuario'),
+    auth.jwt()->>'email',
+    'admin',
+    auth.uid(),
+    auth.uid()
+  )
+  on conflict (id) do update set
+    name = coalesce(public.users.name, excluded.name),
+    email = coalesce(public.users.email, excluded.email),
+    updated_at = now(),
+    updated_by = auth.uid()
+  returning * into result;
+
+  return result;
+end;
+$$;
+
 create table if not exists public.whatsapp_connections (
   id uuid primary key default gen_random_uuid(),
   user_id uuid not null references public.users(id) on delete cascade,
@@ -65,3 +94,4 @@ create policy whatsapp_webhook_events_owner_admin_select on public.whatsapp_webh
 
 grant select, insert, update, delete on table public.whatsapp_connections to authenticated;
 grant select on table public.whatsapp_webhook_events to authenticated;
+grant execute on function public.ensure_current_user_profile(text) to authenticated;

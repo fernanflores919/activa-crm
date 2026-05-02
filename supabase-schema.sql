@@ -64,6 +64,35 @@ as $$
   select coalesce(public.current_user_role() = 'admin', false)
 $$;
 
+create or replace function public.ensure_current_user_profile(profile_name text default null)
+returns public.users
+language plpgsql
+security definer
+set search_path = public, auth
+as $$
+declare
+  result public.users;
+begin
+  insert into public.users (id, name, email, role, created_by, updated_by)
+  values (
+    auth.uid(),
+    coalesce(nullif(profile_name, ''), split_part((auth.jwt()->>'email'), '@', 1), 'Usuario'),
+    auth.jwt()->>'email',
+    'admin',
+    auth.uid(),
+    auth.uid()
+  )
+  on conflict (id) do update set
+    name = coalesce(public.users.name, excluded.name),
+    email = coalesce(public.users.email, excluded.email),
+    updated_at = now(),
+    updated_by = auth.uid()
+  returning * into result;
+
+  return result;
+end;
+$$;
+
 create or replace function public.handle_new_user()
 returns trigger
 language plpgsql
@@ -536,3 +565,4 @@ to authenticated;
 
 grant execute on function public.current_user_role() to authenticated;
 grant execute on function public.is_admin() to authenticated;
+grant execute on function public.ensure_current_user_profile(text) to authenticated;

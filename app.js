@@ -606,6 +606,7 @@ function renderAuth() {
     : localDemoAllowed
       ? "Modo demo local. Para producción faltan las variables de Supabase en Netlify."
       : "Acceso pausado: faltan las variables seguras de Supabase en Netlify.";
+  const demoDefaults = localDemoAllowed;
   app.innerHTML = `
     <div class="auth-shell">
       <section class="auth-brand">
@@ -634,9 +635,9 @@ function renderAuth() {
           <button class="${state.authMode === "register" ? "active" : ""}" onclick="state.authMode='register';render()">Registro</button>
         </div>
         <form onsubmit="authSubmit(event)">
-          ${state.authMode === "register" ? `<div class="field"><label>Nombre</label><input name="name" required value="Fernando Flores"></div>` : ""}
-          <div class="field"><label>Email</label><input name="email" type="email" required value="demo@activa.cr"></div>
-          <div class="field"><label>Contraseña</label><input name="password" type="password" required value="activa123"></div>
+          ${state.authMode === "register" ? `<div class="field"><label>Nombre</label><input name="name" required value="${demoDefaults ? "Fernando Flores" : ""}"></div>` : ""}
+          <div class="field"><label>Email</label><input name="email" type="email" required value="${demoDefaults ? "demo@activa.cr" : ""}"></div>
+          <div class="field"><label>Contraseña</label><input name="password" type="password" required value="${demoDefaults ? "activa123" : ""}"></div>
           <button class="primary" type="submit" style="width:100%">${state.authMode === "login" ? "Entrar al CRM" : "Crear mi cuenta"}</button>
         </form>
       </section>
