@@ -486,7 +486,7 @@ function applyAutomation(clientId, text) {
   return rule;
 }
 
-function toast(message) {
+function toast(message, duration = 2200) {
   let node = document.querySelector(".toast");
   if (!node) {
     node = document.createElement("div");
@@ -495,7 +495,7 @@ function toast(message) {
   }
   node.textContent = message;
   node.classList.add("show");
-  setTimeout(() => node.classList.remove("show"), 1600);
+  setTimeout(() => node.classList.remove("show"), duration);
 }
 
 function copyText(text) {
@@ -661,6 +661,23 @@ function showLegal(kind) {
   render();
 }
 
+function authErrorMessage(error, mode) {
+  const message = String(error?.message || error || "").toLowerCase();
+  if (message.includes("email rate limit")) {
+    return "Supabase bloqueó temporalmente los correos de registro. Si la cuenta ya existe, entrá por Login; si no, esperá unos minutos o desactivá confirmación de email.";
+  }
+  if (message.includes("already registered") || message.includes("user already")) {
+    return "Ese correo ya está registrado. Cambié la pantalla a Login para que entrés con esa cuenta.";
+  }
+  if (message.includes("invalid login credentials")) {
+    return "El correo o la contraseña no coinciden. Revisá si estás en Login y no en Registro.";
+  }
+  if (message.includes("email not confirmed") || message.includes("not confirmed")) {
+    return "La cuenta existe, pero Supabase pide confirmar el correo antes de entrar.";
+  }
+  return error?.message || (mode === "register" ? "No se pudo crear la cuenta." : "No se pudo iniciar sesion.");
+}
+
 function publicShell(content) {
   return `
     <div class="landing-shell">
@@ -782,7 +799,12 @@ async function authSubmit(event) {
     state.page = "onboarding";
     render();
   } catch (error) {
-    toast(error.message || "No se pudo iniciar sesion.");
+    const friendly = authErrorMessage(error, state.authMode);
+    if (String(error?.message || "").toLowerCase().includes("already registered")) {
+      state.authMode = "login";
+      render();
+    }
+    toast(friendly, 5200);
   } finally {
     state.authBusy = false;
     setSubmitting(event.target, false);
