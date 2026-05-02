@@ -30,6 +30,12 @@ const PLANS = [
 
 const PRO_FEATURES = ["WhatsApp API", "Creación automática", "Inbox ACTIVA", "Etiquetas WhatsApp", "Automatizaciones"];
 const DEFAULT_BRAND = { name: "ACTIVA CRM", initial: "A", logo: "assets/activa-crm-logo.png" };
+const DEFAULT_WHATSAPP_TEST = {
+  phone_number_id: "1015481921658203",
+  business_account_id: "837219002765330",
+  display_phone_number: "+1 555 188 6040",
+  business_name: "ACTIVA CRM prueba Meta",
+};
 const today = new Date();
 today.setHours(12, 0, 0, 0);
 
@@ -973,19 +979,19 @@ function renderWhatsAppConnectionPanel() {
     <form class="form-grid" onsubmit="saveWhatsAppConnection(event)" style="margin-top:16px">
       <div class="field">
         <label>Phone Number ID</label>
-        <input name="phone_number_id" inputmode="numeric" value="${connection?.phone_number_id || ""}" placeholder="Identificador de número de teléfono">
+        <input name="phone_number_id" inputmode="numeric" value="${connection?.phone_number_id || DEFAULT_WHATSAPP_TEST.phone_number_id}" placeholder="Identificador de número de teléfono">
       </div>
       <div class="field">
         <label>WhatsApp Business Account ID</label>
-        <input name="business_account_id" inputmode="numeric" value="${connection?.business_account_id || ""}" placeholder="Identificador de cuenta WhatsApp Business">
+        <input name="business_account_id" inputmode="numeric" value="${connection?.business_account_id || DEFAULT_WHATSAPP_TEST.business_account_id}" placeholder="Identificador de cuenta WhatsApp Business">
       </div>
       <div class="field">
         <label>Número visible</label>
-        <input name="display_phone_number" value="${connection?.display_phone_number || "+1 555 188 6040"}" placeholder="+506 0000 0000">
+        <input name="display_phone_number" value="${connection?.display_phone_number || DEFAULT_WHATSAPP_TEST.display_phone_number}" placeholder="+506 0000 0000">
       </div>
       <div class="field">
         <label>Nombre interno</label>
-        <input name="business_name" value="${connection?.business_name || "ACTIVA CRM prueba Meta"}" placeholder="Nombre del negocio">
+        <input name="business_name" value="${connection?.business_name || DEFAULT_WHATSAPP_TEST.business_name}" placeholder="Nombre del negocio">
       </div>
       <div class="field full">
         <label>Webhook oficial</label>
