@@ -73,6 +73,13 @@ async function getSupabaseSessionUser() {
   return normalizeSupabaseUser(data.session?.user);
 }
 
+async function getSupabaseAccessToken() {
+  if (!ACTIVA_CONFIG.enabled) return "";
+  const { data, error } = await ACTIVA_CONFIG.client.auth.getSession();
+  if (error) throw error;
+  return data.session?.access_token || "";
+}
+
 async function signInWithSupabase(email, password) {
   const { data, error } = await ACTIVA_CONFIG.client.auth.signInWithPassword({ email, password });
   if (error) throw error;
@@ -100,6 +107,7 @@ window.ACTIVA_SUPABASE = {
   config: ACTIVA_CONFIG,
   init: initSupabase,
   getSessionUser: getSupabaseSessionUser,
+  getAccessToken: getSupabaseAccessToken,
   signIn: signInWithSupabase,
   signUp: signUpWithSupabase,
   signOut: signOutSupabase,

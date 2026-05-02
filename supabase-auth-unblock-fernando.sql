@@ -5,7 +5,6 @@
 update auth.users
 set
   email_confirmed_at = coalesce(email_confirmed_at, now()),
-  confirmed_at = coalesce(confirmed_at, now()),
   updated_at = now()
 where lower(email) = 'fernanflores919@gmail.com';
 

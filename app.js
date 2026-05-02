@@ -448,6 +448,49 @@ async function saveWhatsAppConnection(event) {
   }
 }
 
+async function testWhatsAppWebhook() {
+  if (!store.whatsappConnection) {
+    toast("Primero guardá la conexión de WhatsApp.");
+    return;
+  }
+  try {
+    const token = await window.ACTIVA_SUPABASE?.getAccessToken?.();
+    if (!token) throw new Error("Iniciá sesión de nuevo para probar WhatsApp.");
+
+    const response = await fetch("/api/whatsapp/test-message", {
+      method: "POST",
+      headers: {
+        authorization: `Bearer ${token}`,
+        "content-type": "application/json",
+      },
+      body: JSON.stringify({
+        name: "Cliente prueba WhatsApp",
+        text: "Hola, vi el anuncio. ¿Cuánto cuesta y cuándo entregan?",
+      }),
+    });
+    const result = await response.json().catch(() => ({}));
+    if (!response.ok || !result.ok) throw new Error(result.error || "No se pudo probar el webhook.");
+
+    if (result.client) {
+      const localClient = {
+        ...result.client,
+        tag: "hot-lead",
+        estimated_value: Number(result.client.estimated_value || 0),
+      };
+      store.clients = [localClient, ...store.clients.filter((client) => client.id !== localClient.id)];
+    }
+    if (result.message) {
+      store.messages = [result.message, ...store.messages.filter((message) => message.id !== result.message.id)];
+    }
+    await loadWhatsAppConnection();
+    state.page = "inbox";
+    renderInbox();
+    toast("Prueba lista: se creó un cliente desde WhatsApp");
+  } catch (error) {
+    toast(error.message || "No se pudo probar WhatsApp");
+  }
+}
+
 function lockedCard(title, description) {
   return `<div class="locked-card">
     <div><span class="badge b-pending">Pro</span></div>
@@ -951,6 +994,7 @@ function renderWhatsAppConnectionPanel() {
       <div class="actions full">
         <button class="${active ? "primary" : "ghost"}" type="submit">${connection ? "Actualizar conexión" : "Guardar conexión de prueba"}</button>
         <button class="ghost" type="button" onclick='copyText(${JSON.stringify(endpoint)})'>Copiar webhook</button>
+        <button class="secondary" type="button" onclick="testWhatsAppWebhook()">Probar mensaje entrante</button>
       </div>
     </form>
     <div class="actions" style="margin-top:14px">
@@ -1606,6 +1650,7 @@ window.setPlan = setPlan;
 window.setBilling = setBilling;
 window.resetDemo = resetDemo;
 window.saveWhatsAppConnection = saveWhatsAppConnection;
+window.testWhatsAppWebhook = testWhatsAppWebhook;
 
 async function bootstrap() {
   render();
