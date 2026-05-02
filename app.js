@@ -29,6 +29,7 @@ const PLANS = [
 ];
 
 const PRO_FEATURES = ["WhatsApp API", "Creación automática", "Inbox ACTIVA", "Etiquetas WhatsApp", "Automatizaciones"];
+const DEFAULT_BRAND = { name: "ACTIVA CRM", initial: "A", logo: "assets/activa-crm-logo.png" };
 const today = new Date();
 today.setHours(12, 0, 0, 0);
 
@@ -196,7 +197,7 @@ const store = {
     localStorage.setItem(storageKey("activa_billing"), value);
   },
   get brand() {
-    return JSON.parse(localStorage.getItem(storageKey("activa_brand")) || "null") || { name: "ACTIVA CRM", initial: "A", logo: "" };
+    return { ...DEFAULT_BRAND, ...(JSON.parse(localStorage.getItem(storageKey("activa_brand")) || "null") || {}) };
   },
   set brand(value) {
     localStorage.setItem(storageKey("activa_brand"), JSON.stringify(value));
@@ -367,7 +368,7 @@ function saveBrand(event) {
   store.brand = {
     name: data.brand_name || "ACTIVA CRM",
     initial: (data.brand_initial || "A").slice(0, 2).toUpperCase(),
-    logo: store.brand.logo || "",
+    logo: store.brand.logo || DEFAULT_BRAND.logo,
   };
   toast("Marca guardada");
   renderSettings();
@@ -386,8 +387,8 @@ function previewLogo(event) {
 }
 
 function clearLogo() {
-  store.brand = { ...store.brand, logo: "" };
-  toast("Logo eliminado");
+  store.brand = { ...store.brand, logo: DEFAULT_BRAND.logo };
+  toast("Logo restaurado");
   renderSettings();
 }
 
@@ -1493,7 +1494,7 @@ function renderSettings() {
             <div class="field full"><label>Logo</label><input type="file" accept="image/*" onchange="previewLogo(event)"></div>
             <div class="field full"><label>Mensaje interno</label><textarea>Usar ACTIVA y ABC para responder con contexto, beneficio y siguiente paso.</textarea></div>
           </div>
-          <div class="actions"><button class="primary" type="submit">Guardar marca</button><button class="ghost" type="button" onclick="clearLogo()">Quitar logo</button></div>
+          <div class="actions"><button class="primary" type="submit">Guardar marca</button><button class="ghost" type="button" onclick="clearLogo()">Usar logo ACTIVA</button></div>
         </form>
       </div>
       <div class="panel">
