@@ -22,10 +22,10 @@ Configurar en Site configuration > Environment variables:
 - `WHATSAPP_APP_SECRET=meta-app-secret`
 - `WHATSAPP_APP_ID=meta-app-id`
 - `WHATSAPP_CONFIG_ID=meta-embedded-signup-config-id`
+- `SUPABASE_SERVICE_ROLE_KEY=service-role-key-solo-backend`
 
 No configurar ni exponer en frontend:
 
-- `SUPABASE_SERVICE_ROLE_KEY`
 - claves privadas de WhatsApp, Meta, Stripe, PayPal o cualquier proveedor de pago.
 
 Nota: para procesar webhooks de WhatsApp y escribir mensajes/clientes automaticamente,
@@ -54,8 +54,9 @@ Pasos:
 1. Crear proyecto en Supabase.
 2. Activar Supabase Auth con email y password.
 3. Ejecutar `supabase-schema.sql` en Supabase SQL Editor.
-4. Confirmar que RLS este activo y forzado en las tablas publicas.
-5. Probar con dos usuarios distintos que uno no pueda ver datos del otro.
+4. Si el proyecto ya existia antes del modulo WhatsApp, ejecutar tambien `supabase-whatsapp-addon.sql`.
+5. Confirmar que RLS este activo y forzado en las tablas publicas.
+6. Probar con dos usuarios distintos que uno no pueda ver datos del otro.
 
 Tablas protegidas:
 

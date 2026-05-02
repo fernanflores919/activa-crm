@@ -201,6 +201,16 @@ const store = {
   set brand(value) {
     localStorage.setItem(storageKey("activa_brand"), JSON.stringify(value));
   },
+  get whatsappConnection() {
+    return JSON.parse(localStorage.getItem(storageKey("activa_whatsapp_connection")) || "null");
+  },
+  set whatsappConnection(value) {
+    if (!value) {
+      localStorage.removeItem(storageKey("activa_whatsapp_connection"));
+      return;
+    }
+    localStorage.setItem(storageKey("activa_whatsapp_connection"), JSON.stringify(value));
+  },
 };
 
 const state = {
@@ -226,6 +236,10 @@ function cleanPhone(value) {
 
 function cleanMoney(value) {
   return Math.max(0, Number(value || 0));
+}
+
+function cleanDigits(value, max = 40) {
+  return String(value || "").replace(/\D/g, "").slice(0, max);
 }
 
 function setSubmitting(form, busy) {
@@ -301,6 +315,13 @@ function hasPro() {
   return ["pro", "agencia"].includes(store.plan);
 }
 
+function connectionStatusLabel(connection) {
+  if (!connection) return { label: "Sin conectar", cls: "b-pending" };
+  if (connection.status === "connected") return { label: "Modo prueba conectado", cls: "b-hot" };
+  if (connection.status === "error") return { label: "Revisar conexión", cls: "b-lost" };
+  return { label: "Pendiente", cls: "b-pending" };
+}
+
 function setPlan(planId) {
   store.plan = planId;
   toast(`Plan ${currentPlan().name} activado en demo`);
@@ -368,6 +389,62 @@ function clearLogo() {
   store.brand = { ...store.brand, logo: "" };
   toast("Logo eliminado");
   renderSettings();
+}
+
+async function loadWhatsAppConnection() {
+  if (!isProductionAccount() || !window.ACTIVA_SUPABASE?.config.enabled) return;
+  const client = window.ACTIVA_SUPABASE.config.client;
+  const { data, error } = await client
+    .from("whatsapp_connections")
+    .select("id,status,business_account_id,phone_number_id,display_phone_number,business_name,connected_at,last_webhook_at,error_message")
+    .order("created_at", { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (error) throw error;
+  if (data) store.whatsappConnection = data;
+}
+
+async function saveWhatsAppConnection(event) {
+  event.preventDefault();
+  const form = event.target;
+  setSubmitting(form, true);
+  const data = Object.fromEntries(new FormData(form));
+  const payload = {
+    provider: "meta",
+    status: "connected",
+    business_account_id: cleanDigits(data.business_account_id),
+    phone_number_id: cleanDigits(data.phone_number_id),
+    display_phone_number: cleanText(data.display_phone_number, 40),
+    business_name: cleanText(data.business_name, 120) || "ACTIVA CRM prueba Meta",
+    connected_at: new Date().toISOString(),
+  };
+
+  if (!payload.business_account_id || !payload.phone_number_id) {
+    toast("Faltan los dos IDs de Meta");
+    setSubmitting(form, false);
+    return;
+  }
+
+  try {
+    if (isProductionAccount() && window.ACTIVA_SUPABASE?.config.enabled) {
+      const client = window.ACTIVA_SUPABASE.config.client;
+      const current = store.whatsappConnection;
+      const request = current?.id
+        ? client.from("whatsapp_connections").update(payload).eq("id", current.id).select().single()
+        : client.from("whatsapp_connections").insert(payload).select().single();
+      const { data: saved, error } = await request;
+      if (error) throw error;
+      store.whatsappConnection = saved;
+    } else {
+      store.whatsappConnection = { id: crypto.randomUUID(), ...payload };
+    }
+    toast("WhatsApp guardado en modo prueba");
+    renderSettings();
+  } catch (error) {
+    toast(error.message || "No se pudo guardar WhatsApp");
+  } finally {
+    setSubmitting(form, false);
+  }
 }
 
 function lockedCard(title, description) {
@@ -810,16 +887,50 @@ function renderInboxPreview() {
 function renderWhatsAppConnectionPanel() {
   const endpoint = "https://activa-crm-demo.netlify.app/api/whatsapp/webhook";
   const active = hasPro();
+  const connection = store.whatsappConnection;
+  const status = connectionStatusLabel(connection);
   return `<div class="whatsapp-setup">
+    <div class="section-title">
+      <div>
+        <h3>Estado de conexión</h3>
+        <p class="muted">${connection ? `Número ${connection.display_phone_number || "sin nombre visible"} · WABA ${connection.business_account_id || "sin ID"}` : "Guardá los IDs oficiales de Meta para activar el modo prueba."}</p>
+      </div>
+      <span class="badge ${status.cls}">${status.label}</span>
+    </div>
     <div class="roadmap">
       <div><b>1. Plan activo</b><span>${active ? "Tu plan permite conectar WhatsApp Business." : "Disponible para Pro y Agencia."}</span></div>
       <div><b>2. Meta Business</b><span>El negocio autoriza ACTIVA con Embedded Signup oficial.</span></div>
       <div><b>3. Webhook</b><span>${endpoint}</span></div>
       <div><b>4. Sincronización</b><span>Mensajes entrantes crean clientes, notas y etiquetas internas.</span></div>
     </div>
+    <form class="form-grid" onsubmit="saveWhatsAppConnection(event)" style="margin-top:16px">
+      <div class="field">
+        <label>Phone Number ID</label>
+        <input name="phone_number_id" inputmode="numeric" value="${connection?.phone_number_id || ""}" placeholder="Identificador de número de teléfono">
+      </div>
+      <div class="field">
+        <label>WhatsApp Business Account ID</label>
+        <input name="business_account_id" inputmode="numeric" value="${connection?.business_account_id || ""}" placeholder="Identificador de cuenta WhatsApp Business">
+      </div>
+      <div class="field">
+        <label>Número visible</label>
+        <input name="display_phone_number" value="${connection?.display_phone_number || "+1 555 188 6040"}" placeholder="+506 0000 0000">
+      </div>
+      <div class="field">
+        <label>Nombre interno</label>
+        <input name="business_name" value="${connection?.business_name || "ACTIVA CRM prueba Meta"}" placeholder="Nombre del negocio">
+      </div>
+      <div class="field full">
+        <label>Webhook oficial</label>
+        <input readonly value="${endpoint}">
+      </div>
+      <div class="actions full">
+        <button class="${active ? "primary" : "ghost"}" type="submit">${connection ? "Actualizar conexión" : "Guardar conexión de prueba"}</button>
+        <button class="ghost" type="button" onclick='copyText(${JSON.stringify(endpoint)})'>Copiar webhook</button>
+      </div>
+    </form>
     <div class="actions" style="margin-top:14px">
-      <button class="${active ? "primary" : "ghost"}" onclick="toast('${active ? "Conexión oficial preparada. Falta app de Meta aprobada." : "Subí a Pro para conectar WhatsApp Business."}')">${active ? "Preparar conexión oficial" : "Función Pro"}</button>
-      <button class="ghost" onclick='copyText(${JSON.stringify(endpoint)})'>Copiar webhook</button>
+      <button class="ghost" onclick="toast('${active ? "La conexión queda en modo prueba hasta tener token permanente y revisión de Meta." : "Subí a Pro para conectar WhatsApp Business."}')">${active ? "Ver estado técnico" : "Función Pro"}</button>
     </div>
     <p class="muted" style="margin-top:12px">No usamos sesiones no oficiales tipo WhatsApp Web. ACTIVA se prepara para WhatsApp Business Platform, plantillas aprobadas y webhooks de Meta.</p>
   </div>`;
@@ -1470,6 +1581,7 @@ window.toggleGoogleCalendar = toggleGoogleCalendar;
 window.setPlan = setPlan;
 window.setBilling = setBilling;
 window.resetDemo = resetDemo;
+window.saveWhatsAppConnection = saveWhatsAppConnection;
 
 async function bootstrap() {
   render();
@@ -1478,6 +1590,11 @@ async function bootstrap() {
     const sessionUser = await window.ACTIVA_SUPABASE?.getSessionUser?.();
     if (sessionUser) {
       store.user = sessionUser;
+      try {
+        await loadWhatsAppConnection();
+      } catch (error) {
+        console.warn("No se pudo cargar la conexión WhatsApp", error);
+      }
     } else if (window.ACTIVA_SUPABASE?.config.enabled || !isLocalDemoAllowed()) {
       localStorage.removeItem("activa_user");
     }

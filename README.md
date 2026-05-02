@@ -53,6 +53,8 @@ La base tecnica queda preparada para una conexion oficial por Meta:
 
 - Endpoint de webhook: `/api/whatsapp/webhook`.
 - Variables de entorno: `WHATSAPP_VERIFY_TOKEN`, `WHATSAPP_APP_SECRET`, `WHATSAPP_APP_ID`, `WHATSAPP_CONFIG_ID`.
+- Para que el webhook cree clientes/mensajes en Supabase: `SUPABASE_SERVICE_ROLE_KEY` solo en Netlify Functions.
 - Tablas: `whatsapp_connections` y `whatsapp_webhook_events`.
+- Si el proyecto Supabase ya existia antes de este modulo, ejecutar `supabase-whatsapp-addon.sql`.
 
 No se usa una sesion no oficial tipo WhatsApp Web. El camino recomendado es Embedded Signup de Meta / WhatsApp Business Platform.
