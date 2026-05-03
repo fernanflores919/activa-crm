@@ -48,7 +48,10 @@ async function supabaseRequest(path: string, options: RequestInit = {}) {
   }
 
   if (response.status === 204) return null;
-  return response.json();
+
+  const body = await response.text();
+  if (!body) return null;
+  return JSON.parse(body);
 }
 
 function timingSafeEqual(a: string, b: string) {
