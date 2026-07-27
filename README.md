@@ -8,10 +8,6 @@ Abrí `index.html` directamente en el navegador.
 
 Para produccion en Netlify, revisar `PRODUCCION.md`.
 
-> Nota: la carpeta `site/` contiene un proyecto Next.js separado (sitio
-> personal de marketing de Fernando Flores). Es independiente de este CRM;
-> ver `site/README.md`.
-
 ## Incluye
 
 - Login/registro demo con almacenamiento local y preparacion para Supabase Auth en produccion.
